@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Grow with Gautami — Client Manager v2</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2D2419">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GwG Manager">
+<link rel="apple-touch-icon" href="icon-180x180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icon-16x16.png">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:#FAF7F2;color:#2D2419;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#D5CFC5;border-radius:3px}
+input,select,textarea,button{font-family:'DM Sans',sans-serif}
+a{color:#FF6B35;text-decoration:none}
+
+/* Layout */
+.app{display:flex;flex-direction:column;min-height:100vh}
+.header{background:#2D2419;padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:52px;flex-shrink:0;position:sticky;top:0;z-index:100}
+.header-logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#FF6B35,#FFB347);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff}
+.header-title{font-size:15px;font-weight:700;color:#FFFDF9;font-family:'DM Serif Display',serif}
+.header-actions{display:flex;align-items:center;gap:8px}
+.header-date{font-size:11px;color:#A89F8F}
+
+/* Search */
+.search-wrap{position:relative}
+.search-btn{background:rgba(255,255,255,0.1);border:none;color:#A89F8F;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:5px;transition:0.2s}
+.search-btn:hover{background:rgba(255,255,255,0.15)}
+.search-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(6px);z-index:200;display:none;align-items:flex-start;justify-content:center;padding:80px 20px 20px}
+.search-overlay.open{display:flex}
+.search-box{background:#FFFDF9;border-radius:16px;width:100%;max-width:560px;box-shadow:0 20px 60px rgba(0,0,0,0.3);overflow:hidden}
+.search-input{width:100%;padding:16px 20px;border:none;font-size:16px;background:transparent;outline:none;color:#2D2419}
+.search-results{max-height:400px;overflow-y:auto;border-top:1px solid #F0EBE3}
+.search-item{padding:12px 20px;cursor:pointer;display:flex;align-items:center;gap:12px;border-bottom:1px solid #F0EBE3;transition:0.1s}
+.search-item:hover{background:#FAF7F2}
+.search-type{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;padding:2px 8px;border-radius:6px;flex-shrink:0}
+.search-empty{padding:30px 20px;text-align:center;color:#8B7E6A;font-size:13px}
+
+/* Nav */
+.nav{background:#FFFDF9;border-bottom:1.5px solid #F0EBE3;padding:0 16px;display:flex;gap:2px;overflow-x:auto;flex-shrink:0;-webkit-overflow-scrolling:touch}
+.nav::-webkit-scrollbar{display:none}
+.nav-btn{padding:12px 14px;border:none;background:transparent;cursor:pointer;font-size:12px;font-weight:500;color:#8B7E6A;border-bottom:2.5px solid transparent;transition:0.2s;white-space:nowrap;display:flex;align-items:center;gap:5px;position:relative}
+.nav-btn.active{font-weight:700;color:#2D2419;border-bottom-color:#FF6B35}
+.nav-btn:hover{color:#2D2419}
+.nav-badge{position:absolute;top:6px;right:2px;width:16px;height:16px;border-radius:50%;background:#E74C3C;color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
+
+/* Main */
+.main{flex:1;padding:24px 20px 40px;max-width:1200px;width:100%;margin:0 auto}
+.page-title{font-size:22px;font-weight:700;color:#2D2419;font-family:'DM Serif Display',serif;margin:0}
+.page-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.section-title{font-size:15px;font-weight:700;color:#2D2419;margin:0}
+.subtitle{color:#8B7E6A;font-size:13px;margin:4px 0 0}
+
+/* Cards */
+.card{background:#FFFDF9;border:1.5px solid #F0EBE3;border-radius:14px;padding:18px;transition:0.15s}
+.card:hover{border-color:#D5CFC5}
+.card-click{cursor:pointer}
+
+/* Badge */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+.badge-dot{width:5px;height:5px;border-radius:50%}
+
+/* Buttons */
+.btn{padding:8px 18px;border:none;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;transition:0.2s;display:inline-flex;align-items:center;gap:6px}
+.btn-p{background:#2D2419;color:#FFFDF9}.btn-p:hover{background:#3D3429}.btn-p:disabled{opacity:.5;cursor:not-allowed}
+.btn-s{background:transparent;color:#2D2419;border:1.5px solid #E8E2D8}.btn-s:hover{border-color:#D5CFC5;background:#FAF7F2}
+.btn-d{background:#FFEBEE;color:#C62828}.btn-d:hover{background:#FFCDD2}
+.btn-g{background:#E8F5E9;color:#1B5E20}.btn-g:hover{background:#C8E6C9}
+.btn-sm{padding:4px 10px;font-size:10px}
+.btn-icon{width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:14px}
+
+/* Forms */
+.ff{margin-bottom:14px}
+.fl{display:block;font-size:10px;font-weight:700;color:#8B7E6A;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.fl .req{color:#E74C3C}
+.fi{width:100%;padding:9px 12px;border:1.5px solid #E8E2D8;border-radius:10px;font-size:13px;background:#FFFDF9;color:#2D2419;outline:none;transition:border-color .2s}
+.fi:focus{border-color:#FF6B35}
+.fs{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%238B7E6A' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.ft{min-height:70px;resize:vertical}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fa{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:300;padding:16px}
+.modal-overlay.open{display:flex}
+.modal-box{background:#FFFDF9;border-radius:16px;width:100%;max-width:600px;max-height:85vh;overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,0.2)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #F0EBE3;position:sticky;top:0;background:#FFFDF9;z-index:1}
+.modal-title{font-size:16px;font-weight:700;color:#2D2419;font-family:'DM Serif Display',serif}
+.modal-close{background:none;border:none;font-size:18px;cursor:pointer;color:#8B7E6A;padding:4px}
+.modal-body{padding:20px}
+
+/* Alerts */
+.alerts{margin-bottom:20px}
+.alert{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;margin-bottom:6px;font-size:12px;font-weight:500}
+.alert-warn{background:#FFF3E0;color:#E65100;border:1px solid #FFE0B2}
+.alert-danger{background:#FFEBEE;color:#C62828;border:1px solid #FFCDD2}
+.alert-info{background:#E3F2FD;color:#0D47A1;border:1px solid #BBDEFB}
+.alert-icon{font-size:16px;flex-shrink:0}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:24px}
+.stat-label{font-size:10px;font-weight:700;color:#8B7E6A;text-transform:uppercase;letter-spacing:.8px}
+.stat-value{font-size:24px;font-weight:800;color:#2D2419;font-family:'DM Serif Display',serif}
+.stat-icon{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+
+/* List items */
+.li{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#FFFDF9;border:1.5px solid #F0EBE3;border-radius:11px;cursor:pointer;transition:0.15s;margin-bottom:6px}
+.li:hover{border-color:#D5CFC5}
+.li-bar{width:4px;height:36px;border-radius:2px;flex-shrink:0}
+.li-body{flex:1;min-width:0}
+.li-title{font-size:13px;font-weight:600;color:#2D2419;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li-meta{display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap}
+.li-meta span{font-size:10px;color:#8B7E6A}
+.li-meta .sep{color:#D5CFC5}
+
+/* Tags */
+.tag{font-size:9px;padding:1px 7px;border-radius:7px;font-weight:600;display:inline-block}
+.tag-h{background:#FFEBEE;color:#C62828}
+.tag-l{background:#F5F5F5;color:#757575}
+
+/* Calendar View */
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cal-nav{display:flex;align-items:center;gap:12px}
+.cal-month{font-size:16px;font-weight:700;font-family:'DM Serif Display',serif;min-width:160px;text-align:center}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-day-header{text-align:center;font-size:10px;font-weight:700;color:#8B7E6A;text-transform:uppercase;padding:8px 4px}
+.cal-cell{min-height:80px;background:#FFFDF9;border:1px solid #F0EBE3;border-radius:8px;padding:4px;cursor:pointer;transition:0.15s;position:relative}
+.cal-cell:hover{border-color:#D5CFC5;background:#FAF7F2}
+.cal-cell.today{border-color:#FF6B35;background:#FFF8F4}
+.cal-cell.other{opacity:.35}
+.cal-date{font-size:11px;font-weight:600;color:#2D2419;padding:2px 4px}
+.cal-date.today{background:#FF6B35;color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center}
+.cal-items{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.cal-item{font-size:8px;padding:2px 4px;border-radius:4px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.cal-item.shoot{background:#FFF3E0;color:#E65100;border-left:2px solid #FF9800}
+.cal-more{font-size:8px;color:#8B7E6A;padding:1px 4px;font-weight:600}
+
+/* Client cards */
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.cl-card{border-left:4px solid}
+.cl-stats{display:flex;gap:14px;margin-top:10px}
+.cl-sv{font-weight:700;color:#2D2419;font-size:15px}
+.cl-sl{font-size:11px;color:#8B7E6A}
+.cl-notes{margin:10px 0 0;font-size:11px;color:#8B7E6A;padding:6px 10px;background:#FAF7F2;border-radius:8px}
+
+/* Shoot cards */
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.sh-card{border-top:4px solid}
+.sh-detail{font-size:11px;color:#8B7E6A;line-height:1.7}
+.sh-shots{margin-top:8px;padding:8px 10px;background:#FAF7F2;border-radius:8px;font-size:11px;color:#5D5347}
+
+/* Payment */
+.pay-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.pay-sum{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.pay-card{flex:1;min-width:180px;padding:16px;border-radius:14px}
+
+/* Tasks */
+.tk-cols{display:flex;gap:14px;flex-wrap:wrap}
+.tk-col{flex:1;min-width:240px}
+.tk-col-h{display:flex;align-items:center;gap:7px;margin-bottom:12px;padding:7px 10px;border-radius:10px}
+.tk-dot{width:7px;height:7px;border-radius:50%}
+.tk-label{font-size:11px;font-weight:700;color:#2D2419;text-transform:uppercase;letter-spacing:.5px}
+.tk-count{font-size:10px;color:#8B7E6A;margin-left:auto}
+.tk-check{width:18px;height:18px;border-radius:5px;border:2px solid #D5CFC5;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;flex-shrink:0}
+.tk-check.done{border-color:#4CAF50;background:#4CAF50}
+
+/* Progress bar */
+.pbar{height:5px;background:#E8E2D8;border-radius:3px;overflow:hidden}
+.pfill{height:100%;border-radius:3px;transition:width .5s ease}
+
+/* Backup bar */
+.backup-bar{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap;align-items:center}
+
+/* WhatsApp button */
+.wa-btn{background:#25D366;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.wa-btn:hover{background:#1DA851}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:#2D2419;color:#FFFDF9;padding:12px 20px;border-radius:12px;font-size:13px;font-weight:600;z-index:400;display:none;box-shadow:0 8px 30px rgba(0,0,0,0.2);animation:slideIn .3s ease}
+.toast.show{display:block}
+@keyframes slideIn{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* Empty */
+.empty{text-align:center;color:#8B7E6A;padding:30px 0;font-size:13px}
+
+/* 2 col */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+
+/* Responsive */
+@media(max-width:768px){
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .two-col{grid-template-columns:1fr}
+  .fg{grid-template-columns:1fr}
+  .cl-grid,.sh-grid{grid-template-columns:1fr}
+  .tk-cols{flex-direction:column}
+  .main{padding:16px 12px 30px}
+  .cal-cell{min-height:60px}
+  .cal-item{font-size:7px}
+  .page-header{flex-direction:column;align-items:flex-start}
+  .backup-bar{flex-direction:column;align-items:flex-start}
+  .header-title{font-size:13px}
+}
+@media(max-width:480px){
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .stat-value{font-size:20px}
+  .cal-cell{min-height:48px}
+  .cal-date{font-size:9px}
+  .pay-sum{flex-direction:column}
+}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Header -->
+<header class="header">
+  <div class="header-logo">
+    <div class="logo-icon">G</div>
+    <span class="header-title">Grow with Gautami</span>
+  </div>
+  <div class="header-actions">
+    <button class="search-btn" onclick="openSearch()" title="Search (Ctrl+K)">🔍 <span style="font-size:10px">Search</span></button>
+    <span class="header-date" id="headerDate"></span>
+  </div>
+</header>
+
+<!-- Nav -->
+<nav class="nav" id="nav"></nav>
+
+<!-- Main -->
+<main class="main" id="main"></main>
+
+</div>
+
+<!-- Search Overlay -->
+<div class="search-overlay" id="searchOverlay" onclick="closeSearch(event)">
+  <div class="search-box" onclick="event.stopPropagation()">
+    <input class="search-input" id="searchInput" placeholder="Search clients, content, shoots, tasks..." oninput="doSearch(this.value)" autofocus>
+    <div class="search-results" id="searchResults"><div class="search-empty">Type to search across everything...</div></div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modalTitle"></h3>
+      <button class="modal-close" onclick="hideModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Hidden file input for import -->
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+
+<script>
+// ══════════════════════════════════════
+// STATE
+// ══════════════════════════════════════
+const SK="gwg_app_v2";
+const uid=()=>Math.random().toString(36).slice(2,10);
+const td=()=>new Date().toISOString().split("T")[0];
+const ms=()=>{const d=new Date();d.setDate(1);return d.toISOString().split("T")[0]};
+const me=()=>{const d=new Date();d.setMonth(d.getMonth()+1,0);return d.toISOString().split("T")[0]};
+const fmt=d=>{if(!d)return"";return new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})};
+const fmtM=d=>new Date(d).toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+const greet=()=>{const h=new Date().getHours();return h<12?"morning":h<17?"afternoon":"evening"};
+const inr=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+
+const SC={
+  draft:{bg:"#FFF3E0",tx:"#E65100",dt:"#FF9800"},
+  "in-progress":{bg:"#E3F2FD",tx:"#0D47A1",dt:"#2196F3"},
+  "pending-approval":{bg:"#F3E5F5",tx:"#6A1B9A",dt:"#9C27B0"},
+  approved:{bg:"#E8F5E9",tx:"#1B5E20",dt:"#4CAF50"},
+  published:{bg:"#E0F2F1",tx:"#004D40",dt:"#009688"},
+  scheduled:{bg:"#EDE7F6",tx:"#311B92",dt:"#673AB7"},
+  paid:{bg:"#E8F5E9",tx:"#1B5E20",dt:"#4CAF50"},
+  unpaid:{bg:"#FFEBEE",tx:"#B71C1C",dt:"#F44336"},
+  partial:{bg:"#FFF8E1",tx:"#F57F17",dt:"#FFC107"},
+  overdue:{bg:"#FFEBEE",tx:"#B71C1C",dt:"#D32F2F"},
+  completed:{bg:"#E8F5E9",tx:"#1B5E20",dt:"#4CAF50"},
+  upcoming:{bg:"#E3F2FD",tx:"#0D47A1",dt:"#2196F3"},
+  cancelled:{bg:"#EFEBE9",tx:"#4E342E",dt:"#795548"},
+  todo:{bg:"#FFF3E0",tx:"#E65100",dt:"#FF9800"},
+  done:{bg:"#E8F5E9",tx:"#1B5E20",dt:"#4CAF50"},
+  active:{bg:"#E8F5E9",tx:"#1B5E20",dt:"#4CAF50"},
+  paused:{bg:"#FFF8E1",tx:"#F57F17",dt:"#FFC107"},
+};
+const PLAT=["Instagram","LinkedIn","Facebook","YouTube","Website","Other"];
+const CTYPES=["Reel","Carousel","Static Post","Story","Blog","Video","Infographic","Other"];
+
+const DEF={
+  clients:[
+    {id:"c1",name:"Promaze Consultants",industry:"Construction Consultancy",retainer:20000,contact:"Jay & Dharmesh",phone:"",email:"",startDate:"2024-10-01",status:"active",notes:"Social media + expanding to LinkedIn & website",color:"#FF6B35"},
+    {id:"c2",name:"Ashka Interiors",industry:"Interior Styling",retainer:15000,contact:"Ashka",phone:"",email:"",startDate:"2025-03-01",status:"active",notes:"Personal brand social media management",color:"#7B2D8E"},
+  ],
+  content:[
+    {id:"p1",clientId:"c1",title:"Stat of the Site - Week 12",type:"Reel",platform:"Instagram",status:"draft",date:td(),caption:"",hashtags:"",notes:"Weekly construction stats series",shootId:""},
+    {id:"p2",clientId:"c1",title:"Jay - Vision Voice Reel",type:"Reel",platform:"Instagram",status:"in-progress",date:td(),caption:"",hashtags:"",notes:"Founder-led content",shootId:""},
+    {id:"p3",clientId:"c2",title:"Space Transformation BTS",type:"Reel",platform:"Instagram",status:"scheduled",date:td(),caption:"",hashtags:"",notes:"Behind the scenes styling",shootId:""},
+  ],
+  shoots:[
+    {id:"s1",clientId:"c1",title:"Promaze Office Shoot",date:td(),time:"10:00",duration:"4 hours",location:"Promaze Office, Ahmedabad",status:"upcoming",shotList:"Jay talking head, Dharmesh expert clips, office B-roll",props:"Tripod, ring light, mic",notes:""},
+  ],
+  payments:[
+    {id:"pay1",clientId:"c1",amount:20000,date:ms(),dueDate:ms(),status:"paid",method:"UPI",invoice:"INV-001",notes:"Monthly retainer",recurring:true},
+    {id:"pay2",clientId:"c2",amount:15000,date:"",dueDate:ms(),status:"unpaid",method:"",invoice:"INV-002",notes:"Monthly retainer",recurring:true},
+  ],
+  tasks:[
+    {id:"t1",title:"Batch create March content for Promaze",clientId:"c1",dueDate:td(),priority:"high",status:"todo",notes:""},
+    {id:"t2",title:"Prepare Ashka onboarding questionnaire",clientId:"c2",dueDate:td(),priority:"high",status:"todo",notes:""},
+    {id:"t3",title:"Edit Jay's talking head reels",clientId:"c1",dueDate:td(),priority:"medium",status:"in-progress",notes:""},
+  ],
+  calMonth:new Date().getMonth(),
+  calYear:new Date().getFullYear(),
+};
+
+let D=JSON.parse(JSON.stringify(DEF));
+let tab="dashboard";
+let fc="all"; // filter client
+let contentView="list"; // list or calendar
+
+function load(){try{const s=localStorage.getItem(SK);if(s)D=JSON.parse(s)}catch(e){}}
+function save(){try{localStorage.setItem(SK,JSON.stringify(D))}catch(e){}}
+function gc(id){return D.clients.find(c=>c.id===id)}
+
+// Auto-detect overdue
+function autoOverdue(){
+  const t=td();
+  D.payments.forEach(p=>{if(p.status==="unpaid"&&p.dueDate&&p.dueDate<t)p.status="overdue"});
+  D.tasks.forEach(tk=>{if(tk.status==="todo"&&tk.dueDate&&tk.dueDate<t)tk._overdue=true; else tk._overdue=false});
+}
+
+// Generate recurring payments for current month
+function genRecurring(){
+  const mStart=ms();
+  D.clients.filter(c=>c.status==="active").forEach(c=>{
+    const exists=D.payments.find(p=>p.clientId===c.id&&p.dueDate>=mStart&&p.dueDate<=me());
+    if(!exists&&c.retainer>0){
+      D.payments.push({id:uid(),clientId:c.id,amount:c.retainer,date:"",dueDate:mStart,status:"unpaid",method:"",invoice:"INV-"+uid().slice(0,4).toUpperCase(),notes:"Monthly retainer",recurring:true});
+    }
+  });
+}
+
+function badge(s){const c=SC[s]||{bg:"#F5F5F5",tx:"#616161",dt:"#9E9E9E"};return`<span class="badge" style="background:${c.bg};color:${c.tx}"><span class="badge-dot" style="background:${c.dt}"></span>${(s||"").replace(/-/g," ")}</span>`}
+function ctag(cid){const c=gc(cid);if(!c)return"";return`<span class="tag" style="background:${c.color}18;color:${c.color}">${c.name.split(" ")[0]}</span>`}
+function filt(col){return fc==="all"?D[col]:D[col].filter(i=>i.clientId===fc)}
+function cfsel(){return`<select class="fi fs" style="width:170px" onchange="fc=this.value;render()"><option value="all" ${fc==="all"?"selected":""}>All Clients</option>${D.clients.map(c=>`<option value="${c.id}" ${fc===c.id?"selected":""}>${c.name}</option>`).join("")}</select>`}
+function copts(sel){return D.clients.map(c=>`<option value="${c.id}" ${sel===c.id?"selected":""}>${c.name}</option>`).join("")}
+function sopts(sel){return`<option value="">None</option>`+D.shoots.map(s=>`<option value="${s.id}" ${sel===s.id?"selected":""}>${s.title} (${fmt(s.date)})</option>`).join("")}
+
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500)}
+
+// ══════════════════════════════════════
+// ALERTS
+// ══════════════════════════════════════
+function getAlerts(){
+  const a=[];const t=td();
+  const tmr=new Date();tmr.setDate(tmr.getDate()+1);const tmrS=tmr.toISOString().split("T")[0];
+  // Overdue payments
+  D.payments.filter(p=>p.status==="overdue").forEach(p=>{const c=gc(p.clientId);a.push({type:"danger",icon:"💰",msg:`${inr(p.amount)} payment from ${c?.name||"?"} is overdue (due ${fmt(p.dueDate)})`})});
+  // Payment due tomorrow
+  D.payments.filter(p=>p.status==="unpaid"&&p.dueDate===tmrS).forEach(p=>{const c=gc(p.clientId);a.push({type:"warn",icon:"⏰",msg:`${inr(p.amount)} payment from ${c?.name||"?"} is due tomorrow`})});
+  // Shoot tomorrow
+  D.shoots.filter(s=>s.status==="upcoming"&&s.date===tmrS).forEach(s=>{
+    a.push({type:"info",icon:"📸",msg:`Shoot "${s.title}" is tomorrow at ${s.time||"TBD"}${!s.shotList?" — no shot list added yet!":""}`});
+  });
+  // Content pending approval > 2 days
+  D.content.filter(p=>p.status==="pending-approval").forEach(p=>{
+    if(p.date&&p.date<=t){const c=gc(p.clientId);a.push({type:"warn",icon:"📋",msg:`"${p.title}" (${c?.name?.split(" ")[0]||""}) is pending approval`})}
+  });
+  // Overdue tasks
+  D.tasks.filter(t=>t._overdue&&t.status!=="done").forEach(tk=>{a.push({type:"danger",icon:"☐",msg:`Task "${tk.title}" is overdue (due ${fmt(tk.dueDate)})`})});
+  return a;
+}
+
+// ══════════════════════════════════════
+// SEARCH
+// ══════════════════════════════════════
+function openSearch(){document.getElementById("searchOverlay").classList.add("open");document.getElementById("searchInput").value="";document.getElementById("searchInput").focus();document.getElementById("searchResults").innerHTML='<div class="search-empty">Type to search across everything...</div>'}
+function closeSearch(e){if(e.target===document.getElementById("searchOverlay"))document.getElementById("searchOverlay").classList.remove("open")}
+
+function doSearch(q){
+  q=q.toLowerCase().trim();
+  if(!q){document.getElementById("searchResults").innerHTML='<div class="search-empty">Type to search...</div>';return}
+  const r=[];
+  D.clients.filter(c=>c.name.toLowerCase().includes(q)||c.industry?.toLowerCase().includes(q)||c.contact?.toLowerCase().includes(q)).forEach(c=>r.push({type:"Client",color:"#FF6B35",title:c.name,sub:c.industry,action:`openClientForm('${c.id}')`}));
+  D.content.filter(p=>p.title.toLowerCase().includes(q)||p.caption?.toLowerCase().includes(q)||p.notes?.toLowerCase().includes(q)||p.hashtags?.toLowerCase().includes(q)).forEach(p=>{const c=gc(p.clientId);r.push({type:"Content",color:"#6A1B9A",title:p.title,sub:`${c?.name?.split(" ")[0]||""} · ${p.type} · ${p.platform}`,action:`openContentForm('${p.id}')`})});
+  D.shoots.filter(s=>s.title.toLowerCase().includes(q)||s.location?.toLowerCase().includes(q)||s.shotList?.toLowerCase().includes(q)).forEach(s=>{const c=gc(s.clientId);r.push({type:"Shoot",color:"#E65100",title:s.title,sub:`${c?.name?.split(" ")[0]||""} · ${fmt(s.date)}`,action:`openShootForm('${s.id}')`})});
+  D.tasks.filter(t=>t.title.toLowerCase().includes(q)||t.notes?.toLowerCase().includes(q)).forEach(t=>{r.push({type:"Task",color:"#4527A0",title:t.title,sub:fmt(t.dueDate),action:`openTaskForm('${t.id}')`})});
+  D.payments.filter(p=>p.invoice?.toLowerCase().includes(q)||p.notes?.toLowerCase().includes(q)).forEach(p=>{const c=gc(p.clientId);r.push({type:"Payment",color:"#1B5E20",title:`${inr(p.amount)} — ${c?.name||""}`,sub:`${p.invoice||""} · ${fmt(p.dueDate)}`,action:`openPaymentForm('${p.id}')`})});
+
+  if(!r.length){document.getElementById("searchResults").innerHTML='<div class="search-empty">No results found</div>';return}
+  document.getElementById("searchResults").innerHTML=r.slice(0,15).map(i=>`<div class="search-item" onclick="document.getElementById('searchOverlay').classList.remove('open');${i.action}"><span class="search-type" style="background:${i.color}18;color:${i.color}">${i.type}</span><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;color:#2D2419;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i.title}</div><div style="font-size:11px;color:#8B7E6A">${i.sub}</div></div></div>`).join("");
+}
+
+// Keyboard shortcut
+document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="k"){e.preventDefault();openSearch()}if(e.key==="Escape"){document.getElementById("searchOverlay").classList.remove("open");hideModal()}});
+
+// ══════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════
+function render(){
+  autoOverdue();
+  document.getElementById("headerDate").textContent=fmt(new Date());
+  renderNav();
+  const m=document.getElementById("main");
+  switch(tab){
+    case"dashboard":m.innerHTML=rDash();break;
+    case"clients":m.innerHTML=rClients();break;
+    case"content":m.innerHTML=rContent();break;
+    case"shoots":m.innerHTML=rShoots();break;
+    case"payments":m.innerHTML=rPayments();break;
+    case"tasks":m.innerHTML=rTasks();break;
+    case"settings":m.innerHTML=rSettings();break;
+  }
+}
+
+function renderNav(){
+  const alerts=getAlerts();
+  const tabs=[
+    {id:"dashboard",l:"Dashboard",i:"◐"},
+    {id:"clients",l:"Clients",i:"◆"},
+    {id:"content",l:"Content",i:"▦"},
+    {id:"shoots",l:"Shoots",i:"◎"},
+    {id:"payments",l:"Payments",i:"₹",b:D.payments.filter(p=>p.status==="overdue").length},
+    {id:"tasks",l:"Tasks",i:"☐",b:D.tasks.filter(t=>t._overdue&&t.status!=="done").length},
+    {id:"settings",l:"Settings",i:"⚙"},
+  ];
+  document.getElementById("nav").innerHTML=tabs.map(t=>`<button class="nav-btn ${tab===t.id?"active":""}" onclick="tab='${t.id}';fc='all';render()"><span style="font-size:13px">${t.i}</span>${t.l}${t.b?`<span class="nav-badge">${t.b}</span>`:""}</button>`).join("");
+}
+
+// ══════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════
+function rDash(){
+  const ac=D.clients.filter(c=>c.status==="active").length;
+  const tr=D.clients.filter(c=>c.status==="active").reduce((a,c)=>a+(c.retainer||0),0);
+  const ua=D.payments.filter(p=>p.status==="unpaid"||p.status==="overdue").reduce((a,p)=>a+p.amount,0);
+  const pm=D.payments.filter(p=>p.status==="paid"&&p.date>=ms()).reduce((a,p)=>a+p.amount,0);
+  const pc=D.content.filter(p=>["draft","in-progress","pending-approval"].includes(p.status)).length;
+  const us=D.shoots.filter(s=>s.status==="upcoming"&&s.date>=td()).length;
+  const pt=D.tasks.filter(t=>t.status!=="done").length;
+  const pub=D.content.filter(p=>p.status==="published"&&p.date>=ms()).length;
+
+  const alerts=getAlerts();
+  const alertsHtml=alerts.length?`<div class="alerts">${alerts.map(a=>`<div class="alert alert-${a.type}"><span class="alert-icon">${a.icon}</span>${a.msg}</div>`).join("")}</div>`:"";
+
+  const stats=[
+    {l:"Active Clients",v:ac,i:"◆",a:"#FF6B35"},
+    {l:"Monthly Retainer",v:inr(tr),i:"₹",a:"#2E7D32"},
+    {l:"Collected",v:inr(pm),i:"✓",a:"#1565C0"},
+    {l:"Unpaid",v:inr(ua),i:"!",a:ua>0?"#C62828":"#2E7D32"},
+    {l:"Content Pipeline",v:pc,i:"▦",a:"#6A1B9A"},
+    {l:"Published",v:pub,i:"✦",a:"#00695C"},
+    {l:"Upcoming Shoots",v:us,i:"◎",a:"#E65100"},
+    {l:"Pending Tasks",v:pt,i:"☐",a:"#4527A0"},
+  ];
+
+  const sl=D.shoots.filter(s=>s.status==="upcoming").sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+  const tl=D.tasks.filter(t=>t.status!=="done").sort((a,b)=>(a.priority==="high"?-1:1)).slice(0,5);
+
+  return`
+    <div style="margin-bottom:24px">
+      <h2 style="font-size:24px;font-weight:700;color:#2D2419;margin:0 0 3px;font-family:'DM Serif Display',serif">Good ${greet()}, Gautami</h2>
+      <p class="subtitle">${fmtM(new Date())} overview</p>
+    </div>
+    ${alertsHtml}
+    <div class="stats-grid">${stats.map(s=>`<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px"><span class="stat-label">${s.l}</span><span class="stat-icon" style="background:${s.a}14;color:${s.a}">${s.i}</span></div><div class="stat-value">${s.v}</div></div>`).join("")}</div>
+    <div class="two-col">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><h3 class="section-title">Upcoming Shoots</h3><button class="btn btn-s btn-sm" onclick="tab='shoots';render()">View all</button></div>
+        ${sl.length?sl.map(s=>{const cl=gc(s.clientId);return`<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F0EBE3"><div style="width:36px;height:36px;border-radius:9px;background:${(cl?.color||"#999")}20;color:${cl?.color||"#999"};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0">◎</div><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:600;color:#2D2419">${s.title}</div><div style="font-size:10px;color:#8B7E6A">${fmt(s.date)} · ${s.time||"TBD"} · ${s.location||"TBD"}</div></div></div>`}).join(""):'<p class="empty">No upcoming shoots</p>'}
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><h3 class="section-title">Priority Tasks</h3><button class="btn btn-s btn-sm" onclick="tab='tasks';render()">View all</button></div>
+        ${tl.map(t=>{const cl=gc(t.clientId);return`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #F0EBE3"><button class="tk-check ${t.status==="done"?"done":""}" onclick="event.stopPropagation();togTask('${t.id}')">${t.status==="done"?"✓":""}</button><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:600;${t.status==="done"?"color:#8B7E6A;text-decoration:line-through":"color:#2D2419"}">${t.title}</div><div style="display:flex;gap:5px;align-items:center;margin-top:2px">${cl?ctag(t.clientId):""}${t.priority==="high"?'<span class="tag tag-h">HIGH</span>':""}${t._overdue?'<span class="tag tag-h">OVERDUE</span>':""}${t.dueDate?`<span style="font-size:9px;color:#8B7E6A">${fmt(t.dueDate)}</span>`:""}</div></div></div>`}).join("")}
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 class="section-title" style="margin-bottom:14px">Client Payment Status — ${fmtM(new Date())}</h3>
+      <div class="cpg">${D.clients.filter(c=>c.status==="active").map(c=>{const cp=D.payments.filter(p=>p.clientId===c.id&&p.dueDate>=ms()&&p.dueDate<=me());const pd=cp.filter(p=>p.status==="paid").reduce((a,p)=>a+p.amount,0);const du=cp.reduce((a,p)=>a+p.amount,0);const pct=du>0?Math.round(pd/du*100):0;return`<div style="padding:14px;background:#FAF7F2;border-radius:12px;border:1px solid #F0EBE3"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div style="display:flex;align-items:center;gap:7px"><div style="width:9px;height:9px;border-radius:50%;background:${c.color}"></div><span style="font-size:12px;font-weight:700;color:#2D2419">${c.name}</span></div>${badge(pct>=100?"paid":cp.some(p=>p.status==="overdue")?"overdue":"unpaid")}</div><div style="display:flex;justify-content:space-between;font-size:11px;color:#8B7E6A;margin-bottom:5px"><span>${inr(pd)} / ${inr(du)}</span><span>${pct}%</span></div><div class="pbar"><div class="pfill" style="width:${pct}%;background:${pct>=100?"#4CAF50":"#FF9800"}"></div></div></div>`}).join("")}</div>
+    </div>`;
+}
+
+// ══════════════════════════════════════
+// CLIENTS
+// ══════════════════════════════════════
+function rClients(){
+  return`<div class="page-header"><h2 class="page-title">Clients</h2><button class="btn btn-p" onclick="openClientForm()">+ New Client</button></div>
+    <div class="cl-grid">${D.clients.map(c=>{const cc=D.content.filter(p=>p.clientId===c.id).length;const sc=D.shoots.filter(s=>s.clientId===c.id&&s.status==="upcoming").length;return`<div class="card card-click cl-card" style="border-left-color:${c.color}" onclick="openClientForm('${c.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px"><div><h3 style="margin:0 0 3px;font-size:15px;font-weight:700;color:#2D2419">${c.name}</h3><p style="margin:0;font-size:11px;color:#8B7E6A">${c.industry||""} · ${c.contact||""}</p></div>${badge(c.status)}</div><div class="cl-stats"><div><span class="cl-sv">${inr(c.retainer)}</span><br><span class="cl-sl">Retainer</span></div><div><span class="cl-sv">${cc}</span><br><span class="cl-sl">Content</span></div><div><span class="cl-sv">${sc}</span><br><span class="cl-sl">Shoots</span></div></div>${c.notes?`<div class="cl-notes">${c.notes}</div>`:""}</div>`}).join("")}</div>`;
+}
+
+// ══════════════════════════════════════
+// CONTENT + CALENDAR
+// ══════════════════════════════════════
+function rContent(){
+  const items=filt("content").sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const sgs=["draft","in-progress","pending-approval","approved","scheduled","published"];
+  const pills=sgs.map(s=>{const n=items.filter(i=>i.status===s).length;if(!n)return"";const c=SC[s];return`<div style="display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:16px;background:${c.bg};color:${c.tx};font-size:11px;font-weight:600">${n} ${s.replace(/-/g," ")}</div>`}).join(" ");
+
+  const viewToggle=`<div style="display:flex;gap:4px;background:#F0EBE3;border-radius:8px;padding:2px"><button class="btn btn-sm ${contentView==="list"?"btn-p":"btn-s"}" style="border:none" onclick="contentView='list';render()">List</button><button class="btn btn-sm ${contentView==="calendar"?"btn-p":"btn-s"}" style="border:none" onclick="contentView='calendar';render()">Calendar</button></div>`;
+
+  let body="";
+  if(contentView==="calendar"){
+    body=renderCalendar();
+  } else {
+    body=items.length?items.map(item=>{const cl=gc(item.clientId);const sh=item.shootId?D.shoots.find(s=>s.id===item.shootId):null;return`<div class="li" onclick="openContentForm('${item.id}')"><div class="li-bar" style="background:${cl?.color||"#ccc"}"></div><div class="li-body"><div class="li-title">${item.title}</div><div class="li-meta"><span>${cl?.name?.split(" ")[0]||""}</span><span class="sep">·</span><span>${item.type}</span><span class="sep">·</span><span>${item.platform}</span><span class="sep">·</span><span>${fmt(item.date)}</span>${sh?`<span class="sep">·</span><span>📸 ${sh.title}</span>`:""}</div></div>${badge(item.status)}</div>`}).join(""):'<p class="empty">No content yet.</p>';
+  }
+
+  return`<div class="page-header"><h2 class="page-title">Content</h2><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${viewToggle}${cfsel()}<button class="btn btn-p" onclick="openContentForm()">+ New</button></div></div><div style="margin-bottom:14px">${pills}</div>${body}`;
+}
+
+function renderCalendar(){
+  let y=D.calYear,m=D.calMonth;
+  const first=new Date(y,m,1);const last=new Date(y,m+1,0);
+  const startDay=first.getDay();const totalDays=last.getDate();
+  const prevLast=new Date(y,m,0).getDate();
+  const todayD=td();
+  const days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+  // Gather items for this month
+  const contentItems=filt("content");
+  const shootItems=filt("shoots");
+
+  let cells="";
+  // Previous month days
+  for(let i=startDay-1;i>=0;i--){
+    cells+=`<div class="cal-cell other"><div class="cal-date">${prevLast-i}</div></div>`;
+  }
+  // Current month days
+  for(let d=1;d<=totalDays;d++){
+    const ds=`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const isToday=ds===todayD;
+    const dayContent=contentItems.filter(p=>p.date===ds);
+    const dayShoots=shootItems.filter(s=>s.date===ds);
+    const allItems=[...dayShoots.map(s=>({...s,_type:"shoot"})),...dayContent.map(p=>({...p,_type:"content"}))];
+    const show=allItems.slice(0,2);
+    const more=allItems.length-show.length;
+
+    cells+=`<div class="cal-cell ${isToday?"today":""}" onclick="openCalDay('${ds}')">
+      <div class="cal-date ${isToday?"today":""}">${d}</div>
+      <div class="cal-items">
+        ${show.map(i=>{
+          if(i._type==="shoot") return`<div class="cal-item shoot" title="${i.title}">📸 ${i.title}</div>`;
+          const cl=gc(i.clientId);
+          return`<div class="cal-item" style="background:${(cl?.color||"#999")}20;color:${cl?.color||"#999"};border-left:2px solid ${cl?.color||"#999"}" title="${i.title}">${i.title}</div>`;
+        }).join("")}
+        ${more>0?`<div class="cal-more">+${more} more</div>`:""}
+      </div>
+    </div>`;
+  }
+  // Next month fill
+  const totalCells=startDay+totalDays;
+  const remaining=totalCells%7===0?0:7-totalCells%7;
+  for(let i=1;i<=remaining;i++){cells+=`<div class="cal-cell other"><div class="cal-date">${i}</div></div>`}
+
+  const monthLabel=new Date(y,m).toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+
+  return`<div class="cal-header"><div class="cal-nav"><button class="btn btn-s btn-icon" onclick="calNav(-1)">‹</button><div class="cal-month">${monthLabel}</div><button class="btn btn-s btn-icon" onclick="calNav(1)">›</button></div><button class="btn btn-s btn-sm" onclick="D.calMonth=new Date().getMonth();D.calYear=new Date().getFullYear();render()">Today</button></div><div class="cal-grid">${days.map(d=>`<div class="cal-day-header">${d}</div>`).join("")}${cells}</div>`;
+}
+
+function calNav(dir){D.calMonth+=dir;if(D.calMonth>11){D.calMonth=0;D.calYear++}if(D.calMonth<0){D.calMonth=11;D.calYear--}render()}
+
+function openCalDay(ds){
+  const dayContent=D.content.filter(p=>p.date===ds);
+  const dayShoots=D.shoots.filter(s=>s.date===ds);
+  let html=`<p style="font-size:13px;font-weight:700;color:#2D2419;margin-bottom:14px">📅 ${fmt(ds)}</p>`;
+  if(dayShoots.length){html+=`<p style="font-size:11px;font-weight:700;color:#8B7E6A;text-transform:uppercase;margin-bottom:6px">Shoots</p>`;dayShoots.forEach(s=>{const cl=gc(s.clientId);html+=`<div class="li" style="margin-bottom:4px" onclick="hideModal();openShootForm('${s.id}')"><span style="font-size:14px">📸</span><div class="li-body"><div class="li-title">${s.title}</div><div class="li-meta">${cl?ctag(s.clientId):""}<span>${s.time||""}</span><span>${s.location||""}</span></div></div>${badge(s.status)}</div>`})}
+  if(dayContent.length){html+=`<p style="font-size:11px;font-weight:700;color:#8B7E6A;text-transform:uppercase;margin:12px 0 6px">Content</p>`;dayContent.forEach(p=>{const cl=gc(p.clientId);html+=`<div class="li" style="margin-bottom:4px" onclick="hideModal();openContentForm('${p.id}')"><div class="li-bar" style="background:${cl?.color||"#ccc"}"></div><div class="li-body"><div class="li-title">${p.title}</div><div class="li-meta"><span>${p.type}</span><span class="sep">·</span><span>${p.platform}</span></div></div>${badge(p.status)}</div>`})}
+  if(!dayShoots.length&&!dayContent.length) html+='<p class="empty">Nothing scheduled</p>';
+  html+=`<div class="fa" style="margin-top:16px"><button class="btn btn-s" onclick="hideModal();openContentForm(null,'${ds}')">+ Add Content</button><button class="btn btn-p" onclick="hideModal();openShootForm(null,'${ds}')">+ Add Shoot</button></div>`;
+  showModal("Day View",html);
+}
+
+// ══════════════════════════════════════
+// SHOOTS
+// ══════════════════════════════════════
+function rShoots(){
+  const items=filt("shoots").sort((a,b)=>a.date.localeCompare(b.date));
+  return`<div class="page-header"><h2 class="page-title">Shoots</h2><div style="display:flex;gap:8px">${cfsel()}<button class="btn btn-p" onclick="openShootForm()">+ New Shoot</button></div></div>
+    <div class="sh-grid">${items.length?items.map(s=>{const cl=gc(s.clientId);const linked=D.content.filter(p=>p.shootId===s.id);return`<div class="card card-click sh-card" style="border-top-color:${cl?.color||"#ccc"}" onclick="openShootForm('${s.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px"><h3 style="margin:0;font-size:14px;font-weight:700;color:#2D2419">${s.title}</h3>${badge(s.status)}</div><div class="sh-detail"><div>📅 ${fmt(s.date)} at ${s.time||"TBD"}</div><div>⏱ ${s.duration||"TBD"}</div>${s.location?`<div>📍 ${s.location}</div>`:""}${cl?`<div style="margin-top:3px">${ctag(s.clientId)}</div>`:""}</div>${s.shotList?`<div class="sh-shots">🎬 ${s.shotList}</div>`:""}${linked.length?`<div style="margin-top:8px;font-size:10px;color:#8B7E6A"><b>Linked content:</b> ${linked.map(p=>p.title).join(", ")}</div>`:""}</div>`}).join(""):'<p class="empty" style="grid-column:1/-1">No shoots scheduled.</p>'}</div>`;
+}
+
+// ══════════════════════════════════════
+// PAYMENTS
+// ══════════════════════════════════════
+function rPayments(){
+  const items=filt("payments").sort((a,b)=>b.dueDate.localeCompare(a.dueDate));
+  const tp=items.filter(p=>p.status==="paid").reduce((a,p)=>a+p.amount,0);
+  const tu=items.filter(p=>p.status!=="paid").reduce((a,p)=>a+p.amount,0);
+  return`<div class="page-header"><h2 class="page-title">Payments</h2><div style="display:flex;gap:8px;flex-wrap:wrap">${cfsel()}<button class="btn btn-g btn-sm" onclick="genRecurringManual()">⟳ Generate This Month</button><button class="btn btn-p" onclick="openPaymentForm()">+ New Payment</button></div></div>
+    <div class="pay-sum"><div class="pay-card" style="background:#E8F5E9"><div class="stat-label" style="color:#2E7D32">Total Collected</div><div class="stat-value" style="color:#1B5E20;margin-top:3px">${inr(tp)}</div></div><div class="pay-card" style="background:${tu>0?"#FFEBEE":"#E8F5E9"}"><div class="stat-label" style="color:${tu>0?"#C62828":"#2E7D32"}">Outstanding</div><div class="stat-value" style="color:${tu>0?"#B71C1C":"#1B5E20"};margin-top:3px">${inr(tu)}</div></div></div>
+    ${items.length?items.map(p=>{const cl=gc(p.clientId);return`<div class="li" onclick="openPaymentForm('${p.id}')"><div class="pay-icon" style="background:${p.status==="paid"?"#E8F5E9":"#FFEBEE"}">${p.status==="paid"?"✓":"₹"}</div><div class="li-body"><div style="display:flex;align-items:center;gap:6px"><span style="font-size:13px;font-weight:700;color:#2D2419">${inr(p.amount)}</span>${cl?ctag(p.clientId):""}</div><div style="font-size:10px;color:#8B7E6A;margin-top:2px">${p.invoice?p.invoice+" · ":""}Due ${fmt(p.dueDate)}${p.date?" · Paid "+fmt(p.date):""}${p.method?" · "+p.method:""}</div></div>${badge(p.status)}</div>`}).join(""):'<p class="empty">No payments.</p>'}`;
+}
+
+function genRecurringManual(){genRecurring();save();render();toast("Monthly payments generated ✓")}
+
+// ══════════════════════════════════════
+// TASKS
+// ══════════════════════════════════════
+function rTasks(){
+  const items=filt("tasks");
+  const todo=items.filter(t=>t.status==="todo").sort((a,b)=>a.priority==="high"?-1:1);
+  const ip=items.filter(t=>t.status==="in-progress");
+  const done=items.filter(t=>t.status==="done");
+
+  function tc(t){const cl=gc(t.clientId);return`<div class="li" style="padding:10px 12px;margin-bottom:5px" onclick="openTaskForm('${t.id}')"><button class="tk-check ${t.status==="done"?"done":""}" onclick="event.stopPropagation();togTask('${t.id}')">${t.status==="done"?"✓":""}</button><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:600;${t.status==="done"?"color:#8B7E6A;text-decoration:line-through":"color:#2D2419"}">${t.title}</div><div style="display:flex;gap:5px;align-items:center;margin-top:3px;flex-wrap:wrap">${cl?ctag(t.clientId):""}${t.priority==="high"?'<span class="tag tag-h">HIGH</span>':""}${t.priority==="low"?'<span class="tag tag-l">LOW</span>':""}${t._overdue&&t.status!=="done"?'<span class="tag tag-h">OVERDUE</span>':""}${t.dueDate?`<span style="font-size:9px;color:${t._overdue&&t.status!=="done"?"#C62828":"#8B7E6A"}">${fmt(t.dueDate)}</span>`:""}</div></div></div>`}
+
+  function col(title,tasks,color){return`<div class="tk-col"><div class="tk-col-h" style="background:${color}12"><span class="tk-dot" style="background:${color}"></span><span class="tk-label">${title}</span><span class="tk-count">${tasks.length}</span></div>${tasks.map(tc).join("")}</div>`}
+
+  return`<div class="page-header"><h2 class="page-title">Tasks</h2><div style="display:flex;gap:8px">${cfsel()}<button class="btn btn-p" onclick="openTaskForm()">+ New Task</button></div></div><div class="tk-cols">${col("To Do",todo,"#FF9800")}${col("In Progress",ip,"#2196F3")}${col("Done",done,"#4CAF50")}</div>`;
+}
+
+// ══════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════
+function rSettings(){
+  const size=new Blob([JSON.stringify(D)]).size;
+  const kb=(size/1024).toFixed(1);
+  return`<div class="page-header"><h2 class="page-title">Settings & Backup</h2></div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 class="section-title" style="margin-bottom:12px">Data Backup & Restore</h3>
+      <p style="font-size:12px;color:#8B7E6A;margin-bottom:14px">Your data is saved in browser storage (${kb} KB). Export a backup to keep it safe, or import a previous backup.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-p" onclick="exportData()">📥 Export Backup (.json)</button>
+        <button class="btn btn-s" onclick="document.getElementById('importFile').click()">📤 Import Backup</button>
+        <button class="btn btn-d" onclick="resetData()">🗑 Reset All Data</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 class="section-title" style="margin-bottom:12px">Recurring Payments</h3>
+      <p style="font-size:12px;color:#8B7E6A;margin-bottom:14px">Auto-generate payment entries for all active clients at the start of each month. Click below to generate for the current month.</p>
+      <button class="btn btn-g" onclick="genRecurringManual()">⟳ Generate This Month's Payments</button>
+    </div>
+    <div class="card">
+      <h3 class="section-title" style="margin-bottom:12px">Keyboard Shortcuts</h3>
+      <div style="font-size:12px;color:#8B7E6A;line-height:2">
+        <div><kbd style="background:#F0EBE3;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700">Ctrl/⌘ + K</kbd> — Open search</div>
+        <div><kbd style="background:#F0EBE3;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700">Esc</kbd> — Close modal/search</div>
+      </div>
+    </div>`;
+}
+
+function exportData(){
+  const blob=new Blob([JSON.stringify(D,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=`gwg-backup-${td()}.json`;a.click();
+  URL.revokeObjectURL(url);
+  toast("Backup exported ✓");
+}
+
+function importData(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(ev){
+    try{
+      const imported=JSON.parse(ev.target.result);
+      if(imported.clients&&imported.content){
+        D=imported;save();render();toast("Data imported ✓");
+      }else{alert("Invalid backup file")}
+    }catch(er){alert("Error reading file")}
+  };
+  reader.readAsText(file);
+  e.target.value="";
+}
+
+function resetData(){
+  if(!confirm("⚠️ This will delete ALL your data. Are you sure?"))return;
+  if(!confirm("Really? This cannot be undone."))return;
+  D=JSON.parse(JSON.stringify(DEF));
+  save();render();toast("Data reset to defaults");
+}
+
+// ══════════════════════════════════════
+// MODALS & FORMS
+// ══════════════════════════════════════
+function showModal(t,h){document.getElementById("modalTitle").textContent=t;document.getElementById("modalBody").innerHTML=h;document.getElementById("modalOverlay").classList.add("open")}
+function hideModal(){document.getElementById("modalOverlay").classList.remove("open")}
+function closeModal(e){if(e.target===document.getElementById("modalOverlay"))hideModal()}
+
+// ── Client Form ──
+function openClientForm(id){
+  const i=id?D.clients.find(c=>c.id===id):null;
+  const f=i||{name:"",industry:"",retainer:"",contact:"",phone:"",email:"",startDate:td(),status:"active",notes:"",color:"#FF6B35"};
+  showModal(i?"Edit Client":"New Client",`
+    <div class="fg"><div class="ff"><label class="fl">Name <span class="req">*</span></label><input class="fi" id="f_name" value="${f.name}" placeholder="e.g. Promaze"></div><div class="ff"><label class="fl">Industry</label><input class="fi" id="f_ind" value="${f.industry}" placeholder="Construction"></div><div class="ff"><label class="fl">Retainer (₹) <span class="req">*</span></label><input type="number" class="fi" id="f_ret" value="${f.retainer}" placeholder="15000"></div><div class="ff"><label class="fl">Contact</label><input class="fi" id="f_con" value="${f.contact}"></div><div class="ff"><label class="fl">Phone</label><input class="fi" id="f_ph" value="${f.phone}" placeholder="+91..."></div><div class="ff"><label class="fl">Email</label><input class="fi" id="f_em" value="${f.email}"></div><div class="ff"><label class="fl">Start Date</label><input type="date" class="fi" id="f_sd" value="${f.startDate}"></div><div class="ff"><label class="fl">Status</label><select class="fi fs" id="f_st"><option value="active" ${f.status==="active"?"selected":""}>Active</option><option value="paused" ${f.status==="paused"?"selected":""}>Paused</option><option value="completed" ${f.status==="completed"?"selected":""}>Completed</option></select></div><div class="ff"><label class="fl">Color</label><div style="display:flex;gap:6px;align-items:center"><input type="color" id="f_col" value="${f.color}" style="width:36px;height:32px;border:none;border-radius:6px;cursor:pointer"><input class="fi" id="f_colT" value="${f.color}" style="flex:1" oninput="document.getElementById('f_col').value=this.value"></div></div></div>
+    <div class="ff"><label class="fl">Notes</label><textarea class="fi ft" id="f_notes">${f.notes}</textarea></div>
+    <div class="fa">${i?`<button class="btn btn-d" onclick="delClient('${i.id}')">Delete</button>`:""}<button class="btn btn-p" onclick="saveClient('${i?.id||""}')">Save</button></div>`);
+  document.getElementById("f_col").addEventListener("input",function(){document.getElementById("f_colT").value=this.value});
+}
+function saveClient(id){
+  const o={id:id||uid(),name:gv("f_name"),industry:gv("f_ind"),retainer:+gv("f_ret"),contact:gv("f_con"),phone:gv("f_ph"),email:gv("f_em"),startDate:gv("f_sd"),status:gv("f_st"),notes:gv("f_notes"),color:gv("f_col")};
+  if(!o.name)return alert("Name required");
+  if(id){D.clients=D.clients.map(c=>c.id===id?o:c)}else{D.clients.push(o)}
+  save();hideModal();render();toast("Client saved ✓");
+}
+function delClient(id){if(!confirm("Delete client and all related data?"))return;D.clients=D.clients.filter(c=>c.id!==id);D.content=D.content.filter(p=>p.clientId!==id);D.shoots=D.shoots.filter(s=>s.clientId!==id);D.payments=D.payments.filter(p=>p.clientId!==id);D.tasks=D.tasks.filter(t=>t.clientId!==id);save();hideModal();render();toast("Client deleted")}
+
+// ── Content Form ──
+function openContentForm(id,prefillDate){
+  const i=id?D.content.find(p=>p.id===id):null;
+  const f=i||{clientId:D.clients[0]?.id||"",title:"",type:"Reel",platform:"Instagram",status:"draft",date:prefillDate||td(),caption:"",hashtags:"",notes:"",shootId:""};
+  const waBtn=i&&f.caption?`<button class="wa-btn" onclick="copyWA('${i.id}')">📱 Copy for WhatsApp</button>`:"";
+  showModal(i?"Edit Content":"New Content",`
+    <div class="fg"><div class="ff"><label class="fl">Client <span class="req">*</span></label><select class="fi fs" id="f_cli">${copts(f.clientId)}</select></div><div class="ff"><label class="fl">Title <span class="req">*</span></label><input class="fi" id="f_title" value="${f.title}"></div><div class="ff"><label class="fl">Type</label><select class="fi fs" id="f_type">${CTYPES.map(t=>`<option ${f.type===t?"selected":""}>${t}</option>`).join("")}</select></div><div class="ff"><label class="fl">Platform</label><select class="fi fs" id="f_plat">${PLAT.map(p=>`<option ${f.platform===p?"selected":""}>${p}</option>`).join("")}</select></div><div class="ff"><label class="fl">Status</label><select class="fi fs" id="f_st">${["draft","in-progress","pending-approval","approved","scheduled","published"].map(s=>`<option value="${s}" ${f.status===s?"selected":""}>${s.replace(/-/g," ")}</option>`).join("")}</select></div><div class="ff"><label class="fl">Date</label><input type="date" class="fi" id="f_date" value="${f.date}"></div><div class="ff"><label class="fl">Linked Shoot</label><select class="fi fs" id="f_shoot">${sopts(f.shootId)}</select></div></div>
+    <div class="ff"><label class="fl">Caption</label><textarea class="fi ft" id="f_cap" placeholder="Write caption...">${f.caption}</textarea></div>
+    <div class="ff"><label class="fl">Hashtags</label><input class="fi" id="f_hash" value="${f.hashtags}" placeholder="#growwithgautami"></div>
+    <div class="ff"><label class="fl">Notes</label><textarea class="fi" id="f_notes" style="min-height:50px;resize:vertical">${f.notes}</textarea></div>
+    <div class="fa">${waBtn}${i?`<button class="btn btn-d" onclick="delItem('content','${i.id}')">Delete</button>`:""}<button class="btn btn-p" onclick="saveCont('${i?.id||""}')">Save</button></div>`);
+}
+function saveCont(id){
+  const o={id:id||uid(),clientId:gv("f_cli"),title:gv("f_title"),type:gv("f_type"),platform:gv("f_plat"),status:gv("f_st"),date:gv("f_date"),caption:gv("f_cap"),hashtags:gv("f_hash"),notes:gv("f_notes"),shootId:gv("f_shoot")};
+  if(!o.title)return alert("Title required");
+  if(id){D.content=D.content.map(c=>c.id===id?o:c)}else{D.content.push(o)}
+  save();hideModal();render();toast("Content saved ✓");
+}
+function copyWA(id){
+  const p=D.content.find(c=>c.id===id);if(!p)return;
+  const cl=gc(p.clientId);
+  const text=`*${p.title}*\n${cl?"_"+cl.name+"_\n":""}${p.platform} · ${p.type} · ${fmt(p.date)}\n\n${p.caption}\n\n${p.hashtags}`;
+  navigator.clipboard.writeText(text).then(()=>toast("Copied for WhatsApp ✓")).catch(()=>{
+    // Fallback
+    const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand("copy");document.body.removeChild(ta);toast("Copied ✓");
+  });
+}
+
+// ── Shoot Form ──
+function openShootForm(id,prefillDate){
+  const i=id?D.shoots.find(s=>s.id===id):null;
+  const f=i||{clientId:D.clients[0]?.id||"",title:"",date:prefillDate||td(),time:"10:00",duration:"4 hours",location:"",status:"upcoming",shotList:"",props:"",notes:""};
+  const linked=i?D.content.filter(p=>p.shootId===i.id):[];
+  showModal(i?"Edit Shoot":"New Shoot",`
+    <div class="fg"><div class="ff"><label class="fl">Client <span class="req">*</span></label><select class="fi fs" id="f_cli">${copts(f.clientId)}</select></div><div class="ff"><label class="fl">Title <span class="req">*</span></label><input class="fi" id="f_title" value="${f.title}" placeholder="Office Shoot Day"></div><div class="ff"><label class="fl">Date</label><input type="date" class="fi" id="f_date" value="${f.date}"></div><div class="ff"><label class="fl">Time</label><input type="time" class="fi" id="f_time" value="${f.time}"></div><div class="ff"><label class="fl">Duration</label><input class="fi" id="f_dur" value="${f.duration}" placeholder="4 hours"></div><div class="ff"><label class="fl">Status</label><select class="fi fs" id="f_st">${["upcoming","completed","cancelled"].map(s=>`<option ${f.status===s?"selected":""}>${s}</option>`).join("")}</select></div></div>
+    <div class="ff"><label class="fl">Location</label><input class="fi" id="f_loc" value="${f.location}" placeholder="Location"></div>
+    <div class="ff"><label class="fl">Shot List</label><textarea class="fi ft" id="f_shots" placeholder="List all shots...">${f.shotList}</textarea></div>
+    <div class="ff"><label class="fl">Props & Equipment</label><input class="fi" id="f_props" value="${f.props}" placeholder="Tripod, ring light..."></div>
+    <div class="ff"><label class="fl">Notes</label><textarea class="fi" id="f_notes" style="min-height:50px;resize:vertical">${f.notes}</textarea></div>
+    ${linked.length?`<div style="margin-bottom:12px"><p style="font-size:10px;font-weight:700;color:#8B7E6A;text-transform:uppercase;margin-bottom:6px">Linked Content (${linked.length})</p>${linked.map(p=>`<div style="font-size:12px;color:#2D2419;padding:4px 0">• ${p.title} (${p.type})</div>`).join("")}</div>`:""}
+    <div class="fa">${i?`<button class="btn btn-d" onclick="delItem('shoots','${i.id}')">Delete</button>`:""}<button class="btn btn-p" onclick="saveShoot('${i?.id||""}')">Save</button></div>`);
+}
+function saveShoot(id){
+  const o={id:id||uid(),clientId:gv("f_cli"),title:gv("f_title"),date:gv("f_date"),time:gv("f_time"),duration:gv("f_dur"),location:gv("f_loc"),status:gv("f_st"),shotList:gv("f_shots"),props:gv("f_props"),notes:gv("f_notes")};
+  if(!o.title)return alert("Title required");
+  if(id){D.shoots=D.shoots.map(s=>s.id===id?o:s)}else{D.shoots.push(o)}
+  save();hideModal();render();toast("Shoot saved ✓");
+}
+
+// ── Payment Form ──
+function openPaymentForm(id){
+  const i=id?D.payments.find(p=>p.id===id):null;
+  const f=i||{clientId:D.clients[0]?.id||"",amount:"",date:"",dueDate:td(),status:"unpaid",method:"UPI",invoice:"",notes:"",recurring:false};
+  showModal(i?"Edit Payment":"New Payment",`
+    <div class="fg"><div class="ff"><label class="fl">Client <span class="req">*</span></label><select class="fi fs" id="f_cli">${copts(f.clientId)}</select></div><div class="ff"><label class="fl">Amount (₹) <span class="req">*</span></label><input type="number" class="fi" id="f_amt" value="${f.amount}" placeholder="15000"></div><div class="ff"><label class="fl">Due Date</label><input type="date" class="fi" id="f_due" value="${f.dueDate}"></div><div class="ff"><label class="fl">Payment Date</label><input type="date" class="fi" id="f_date" value="${f.date}"></div><div class="ff"><label class="fl">Status</label><select class="fi fs" id="f_st">${["paid","unpaid","partial","overdue"].map(s=>`<option ${f.status===s?"selected":""}>${s}</option>`).join("")}</select></div><div class="ff"><label class="fl">Method</label><select class="fi fs" id="f_meth">${["UPI","Bank Transfer","Cash","Cheque","Other"].map(m=>`<option ${f.method===m?"selected":""}>${m}</option>`).join("")}</select></div><div class="ff"><label class="fl">Invoice #</label><input class="fi" id="f_inv" value="${f.invoice}" placeholder="INV-001"></div></div>
+    <div class="ff"><label class="fl">Notes</label><textarea class="fi" id="f_notes" style="min-height:50px;resize:vertical">${f.notes}</textarea></div>
+    <div class="fa">${i?`<button class="btn btn-d" onclick="delItem('payments','${i.id}')">Delete</button>`:""}<button class="btn btn-p" onclick="savePay('${i?.id||""}')">Save</button></div>`);
+}
+function savePay(id){
+  const o={id:id||uid(),clientId:gv("f_cli"),amount:+gv("f_amt"),date:gv("f_date"),dueDate:gv("f_due"),status:gv("f_st"),method:gv("f_meth"),invoice:gv("f_inv"),notes:gv("f_notes"),recurring:false};
+  if(!o.amount)return alert("Amount required");
+  if(id){D.payments=D.payments.map(p=>p.id===id?o:p)}else{D.payments.push(o)}
+  save();hideModal();render();toast("Payment saved ✓");
+}
+
+// ── Task Form ──
+function openTaskForm(id){
+  const i=id?D.tasks.find(t=>t.id===id):null;
+  const f=i||{title:"",clientId:D.clients[0]?.id||"",dueDate:td(),priority:"medium",status:"todo",notes:""};
+  showModal(i?"Edit Task":"New Task",`
+    <div class="ff"><label class="fl">Task <span class="req">*</span></label><input class="fi" id="f_title" value="${f.title}" placeholder="What needs to be done?"></div>
+    <div class="fg"><div class="ff"><label class="fl">Client</label><select class="fi fs" id="f_cli"><option value="">General</option>${copts(f.clientId)}</select></div><div class="ff"><label class="fl">Due Date</label><input type="date" class="fi" id="f_due" value="${f.dueDate}"></div><div class="ff"><label class="fl">Priority</label><select class="fi fs" id="f_pri">${["high","medium","low"].map(p=>`<option ${f.priority===p?"selected":""}>${p}</option>`).join("")}</select></div><div class="ff"><label class="fl">Status</label><select class="fi fs" id="f_st">${["todo","in-progress","done"].map(s=>`<option value="${s}" ${f.status===s?"selected":""}>${s.replace(/-/g," ")}</option>`).join("")}</select></div></div>
+    <div class="ff"><label class="fl">Notes</label><textarea class="fi" id="f_notes" style="min-height:50px;resize:vertical">${f.notes}</textarea></div>
+    <div class="fa">${i?`<button class="btn btn-d" onclick="delItem('tasks','${i.id}')">Delete</button>`:""}<button class="btn btn-p" onclick="saveTask('${i?.id||""}')">Save</button></div>`);
+}
+function saveTask(id){
+  const o={id:id||uid(),title:gv("f_title"),clientId:gv("f_cli"),dueDate:gv("f_due"),priority:gv("f_pri"),status:gv("f_st"),notes:gv("f_notes")};
+  if(!o.title)return alert("Title required");
+  if(id){D.tasks=D.tasks.map(t=>t.id===id?o:t)}else{D.tasks.push(o)}
+  save();hideModal();render();toast("Task saved ✓");
+}
+
+// ── Shared ──
+function delItem(col,id){if(!confirm("Delete?"))return;D[col]=D[col].filter(i=>i.id!==id);save();hideModal();render();toast("Deleted")}
+function togTask(id){D.tasks=D.tasks.map(t=>t.id===id?{...t,status:t.status==="done"?"todo":"done"}:t);save();render()}
+function gv(id){const el=document.getElementById(id);return el?el.value:""}
+
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+load();
+genRecurring();
+save();
+render();
+</script>
+
+<!-- PWA Install Prompt -->
+<div id="installBanner" style="display:none;position:fixed;bottom:0;left:0;right:0;background:#2D2419;color:#FFFDF9;padding:14px 20px;z-index:500;box-shadow:0 -4px 20px rgba(0,0,0,0.2)">
+  <div style="max-width:600px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#FF6B35,#FFB347);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0">G</div>
+      <div><div style="font-size:13px;font-weight:700">Install GwG Manager</div><div style="font-size:11px;color:#A89F8F">Use as an app on your device</div></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button onclick="dismissInstall()" style="background:transparent;border:1px solid #555;color:#A89F8F;padding:6px 14px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer">Later</button>
+      <button onclick="installApp()" style="background:#FF6B35;border:none;color:#fff;padding:6px 14px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer">Install</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Register Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('SW registered:', reg.scope))
+      .catch(err => console.log('SW error:', err));
+  });
+}
+
+// PWA Install Prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // Show install banner after 3 seconds
+  setTimeout(() => {
+    if (!localStorage.getItem('gwg_install_dismissed')) {
+      document.getElementById('installBanner').style.display = 'block';
+    }
+  }, 3000);
+});
+
+function installApp() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(result => {
+      console.log('Install:', result.outcome);
+      deferredPrompt = null;
+      document.getElementById('installBanner').style.display = 'none';
+    });
+  }
+}
+
+function dismissInstall() {
+  document.getElementById('installBanner').style.display = 'none';
+  localStorage.setItem('gwg_install_dismissed', 'true');
+}
+
+// Hide banner if already installed
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').style.display = 'none';
+  console.log('App installed');
+});
+</script>
+
+</body>
+</html>
